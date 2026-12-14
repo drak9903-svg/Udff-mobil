@@ -107,6 +107,17 @@ button.danger{color:var(--warn)}
 .install .tools{margin-top:8px}
 #yedek-in{display:none}
 #f-in{display:none}
+.list li.st-row{display:flex;align-items:center;gap:4px}
+.list li.st-row>button:last-child{flex:1;min-width:0;width:auto}
+.list li.st-row>button.dot{flex:none;width:40px;height:44px;padding:0;grid-template-columns:none;place-items:center;border-radius:999px}
+.dot{flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;display:grid;place-items:center;border-radius:999px}
+.dot i{display:block;width:18px;height:18px;border-radius:999px;border:2px solid rgba(0,0,0,.15)}
+.dot[disabled]{opacity:1;cursor:default}
+.c-kirmizi{background:#C8372D} .c-yesil{background:#2E8B57} .c-mor{background:#7B4FB3}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.legend button{display:flex;align-items:center;gap:6px;padding:6px 10px;min-height:36px;font-size:13.5px;border-radius:999px}
+.legend button i{display:block;width:12px;height:12px;border-radius:999px}
+.legend button[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);font-weight:600}
 .ai{background:var(--soft)!important;border-color:var(--accent)!important}
 .keyrow{display:flex;gap:8px;margin-top:8px}
 .keyrow input{flex:1;min-width:0}
@@ -211,6 +222,7 @@ button.danger{color:var(--warn)}
     <div class="grid">
       <label><span>Ölçen kişi</span><input data-k="okur" autocomplete="off"></label>
       <label class="chk"><input data-k="kor" type="checkbox">USG sonucu görülmeden ölçüldü</label>
+      <label class="chk full"><input data-k="sectra" type="checkbox">Sectra’ya eklendi (ölçüm listesinde)</label>
     </div>
     <div class="rows" id="mr-rows" style="margin-top:12px">
       <div class="row r head"><b></b><b>Görüntü no</b><b>PDFF %</b><b>ROI sapma</b><b>R2* s⁻¹</b></div>
@@ -254,7 +266,8 @@ button.danger{color:var(--warn)}
     <div class="tools"><button type="button" class="primary" id="btn-scr">Taramayı kaydet</button></div>
   </section>
   <section>
-    <h2>Kayıtlı olgular</h2>
+    <h2>Kayıtlı olgular <small>Renkli noktaya dokunarak Sectra durumunu değiştirin. Kırmızı: Sectra’ya eklenmedi · Yeşil: Sectra’da, MR ölçümü bekliyor · Mor: MR ölçüldü (sağ lob R1–R3 PDFF girildiğinde kendiliğinden).</small></h2>
+    <div class="legend" id="legend" role="group" aria-label="Duruma göre süz"></div>
     <p class="empty" id="list-empty">Henüz kayıt yok. İlk olguyu Form sekmesinden girin.</p>
     <ul class="list" id="list"></ul>
     <div class="tools"><button type="button" class="primary" id="btn-xlsx">Excel indir</button><button type="button" id="btn-csv">CSV indir</button></div>

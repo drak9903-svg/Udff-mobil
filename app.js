@@ -158,6 +158,43 @@ function del(){
 /* liste */
 var STR=[["S0 < 6,4",50,function(p){return p<6.4}],["S1",30,function(p){return p>=6.4&&p<17.4}],["S2",30,function(p){return p>=17.4&&p<22.1}],["S3 ≥ 22,1",30,function(p){return p>=22.1}]];
 function grade(p){ return p==null?null:p<6.4?"S0":p<17.4?"S1":p<22.1?"S2":"S3"; }
+/* Sectra / ölçüm durumu */
+var DUR={kirmizi:"Sectra’ya eklenmedi",yesil:"Sectra’da, ölçüm bekliyor",mor:"MR ölçüldü"}, durFilter="";
+function durum(c){
+  if([1,2,3].every(function(i){ return c["r"+i+"_pdff"]!=null&&c["r"+i+"_pdff"]!==""; })) return "mor";
+  return c.sectra?"yesil":"kirmizi";
+}
+function dotButton(c){
+  var d=durum(c), b=document.createElement("button"); b.type="button"; b.className="dot";
+  var i=document.createElement("i"); i.className="c-"+d; b.appendChild(i);
+  if(d==="mor"){ b.disabled=true; b.setAttribute("aria-label",(c.no||c._id)+": "+DUR.mor); b.title=DUR.mor; return b; }
+  b.setAttribute("aria-label",(c.no||c._id)+": "+DUR[d]+". Değiştirmek için dokunun."); b.title=DUR[d];
+  b.addEventListener("click",function(){
+    if(!col) return;
+    var o=Object.assign({},c), id=o._id; delete o._id; o.sectra=!c.sectra;
+    col.doc(id).set(o).then(function(){
+      if(editing===id){ var el=document.querySelector('[data-k="sectra"]'); if(el) el.checked=o.sectra; saveDraft(); }
+      say((c.no||id)+": "+(o.sectra?"Sectra’ya eklendi.":"Sectra işareti kaldırıldı."),"ok");
+    }).catch(function(){ say("Durum kaydedilemedi.","err"); });
+  });
+  return b;
+}
+function caseRow(c,subText){
+  var li=document.createElement("li"); li.className="st-row";
+  li.appendChild(dotButton(c)); li.appendChild(caseButton(c,subText)); return li;
+}
+function renderLegend(){
+  var box=$("#legend"); box.textContent="";
+  var n={kirmizi:0,yesil:0,mor:0}; cases.forEach(function(c){ n[durum(c)]++; });
+  [["","Tümü",cases.length],["kirmizi",DUR.kirmizi,n.kirmizi],["yesil",DUR.yesil,n.yesil],["mor",DUR.mor,n.mor]].forEach(function(f){
+    var b=document.createElement("button"); b.type="button"; b.setAttribute("aria-pressed",String(durFilter===f[0]));
+    if(f[0]){ var i=document.createElement("i"); i.className="c-"+f[0]; b.appendChild(i); }
+    b.appendChild(document.createTextNode(f[1]+" ("+f[2]+")"));
+    b.addEventListener("click",function(){ durFilter=f[0]; renderList(); });
+    box.appendChild(b);
+  });
+  box.hidden=!cases.length;
+}
 function caseButton(c,subText){
   var bt=document.createElement("button"); bt.type="button";
   var i=document.createElement("span"); i.className="id"; i.textContent=c.no||c._id;
@@ -194,11 +231,12 @@ function renderList(){
   $("#t-tur").textContent=ok.filter(function(c){return c.grup==="Türetme"}).length;
   $("#t-dog").textContent=ok.filter(function(c){return c.grup==="Doğrulama"}).length;
   $("#t-dis").textContent=cases.length-ok.length;
-  var ul=$("#list"); ul.textContent=""; $("#list-empty").hidden=cases.length>0;
-  cases.slice().sort(function(a,b){return String(b.guncelleme||"").localeCompare(String(a.guncelleme||""))}).forEach(function(c){
-    var li=document.createElement("li");
-    li.appendChild(caseButton(c,[c.tarih,c.grup,c.prot,grade(c.pdff_med),c.dislandi?"dışlandı":"",(c.udff_n||0)+"/5 UDFF"].filter(Boolean).join(", ")));
-    ul.appendChild(li);
+  var ul=$("#list"); ul.textContent=""; renderLegend();
+  var shown=cases.filter(function(c){ return !durFilter||durum(c)===durFilter; });
+  $("#list-empty").hidden=shown.length>0;
+  $("#list-empty").textContent=cases.length?"Bu durumda olgu yok.":"Henüz kayıt yok. İlk olguyu Form sekmesinden girin.";
+  shown.sort(function(a,b){return String(b.guncelleme||"").localeCompare(String(a.guncelleme||""))}).forEach(function(c){
+    ul.appendChild(caseRow(c,[DUR[durum(c)],c.tarih,c.grup,c.prot,grade(c.pdff_med),c.dislandi?"dışlandı":"",(c.udff_n||0)+"/5 UDFF"].filter(Boolean).join(", ")));
   });
   renderFlow();
   renderSearch();
@@ -221,9 +259,8 @@ function renderSearch(){
   hits.sort(function(a,b){ return (b.exact-a.exact)||String(a.c.no).localeCompare(String(b.c.no),"tr",{numeric:true}); });
   m.hidden=hits.length>0; m.textContent="Eşleşen olgu yok.";
   hits.forEach(function(h){
-    var c=h.c, li=document.createElement("li");
-    li.appendChild(caseButton(c,[c.tarih,c.grup,grade(c.pdff_med),c.dislandi?"dışlandı":"","eşleşme: "+h.w.join(", ")].filter(Boolean).join(" · ")));
-    ul.appendChild(li);
+    var c=h.c;
+    ul.appendChild(caseRow(c,[DUR[durum(c)],c.tarih,c.grup,grade(c.pdff_med),c.dislandi?"dışlandı":"","eşleşme: "+h.w.join(", ")].filter(Boolean).join(" · ")));
   });
 }
 
@@ -328,7 +365,7 @@ function restoreFile(f){
 function KEYS(){ var i, k=["no","tarih","grup","onam","yas","cins","boy","kilo","prot","surum","endik","kch","dm","lipid","alt","ast","plt","aclik","gecersiz","oper"];
   UF.forEach(function(f){ for(i=1;i<=5;i++) k.push("u"+i+"_"+f); });
   SF.forEach(function(f){ for(i=1;i<=5;i++) k.push("u"+i+"_"+f); });
-  k.push("okur","kor");
+  k.push("okur","kor","sectra");
   RF.forEach(function(f){ for(i=1;i<=5;i++) k.push("r"+i+"_"+f); });
   k.push("d_art","d_roi","d_usg","d_olc","notlar"); return k; }
 
@@ -393,7 +430,7 @@ function xlsx(){
   var H=["Çalışma no","Tarih","Grup","Onam (1/0)","Yaş","Cinsiyet","Boy (cm)","Kilo (kg)","MR protokolü","Sekans sürümü","MR endikasyonu","Kronik KC hastalığı","Diyabet (1/0)","Hiperlipidemi öyküsü (1/0)","ALT (U/L)","AST (U/L)","Trombosit (10⁹/L)","Açlık (saat)","Geçersiz ölçüm sayısı","Operatör"];
   ["UDFF %","ROI derinliği cm"].forEach(function(n){ for(i=1;i<=5;i++) H.push(n+" "+i); });
   ["Vs m/s","E kPa"].forEach(function(n){ for(i=1;i<=5;i++) H.push(n+" "+i); });
-  H.push("MR ölçen kişi","Kör ölçüm (1/0)");
+  H.push("MR ölçen kişi","Kör ölçüm (1/0)","Sectra’ya eklendi (1/0)");
   ["ROI görüntü no","PDFF %","ROI içi sapma","R2* s⁻¹"].forEach(function(n){ for(i=1;i<=5;i++) H.push(n+" "+(i<=3?"R"+i:"L"+(i-3))); });
   H.push("Dışlama: MR artefaktı (1/0)","Dışlama: ROI alanı yok (1/0)","Dışlama: USG yetersiz (1/0)","Dışlama: ölçüm sayısı yetersiz (1/0)","Notlar");
   var ck=["bmi","udff_n","udff_med3","udff_med","udff_iqr_med","der_med","kpa_n","kpa_med","kpa_iqr_med","pdff_med","pdff_sol","pdff_tum","r2_med","t2","dislandi"];
