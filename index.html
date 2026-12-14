@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UDFF olgu formu</title>
+<meta name="description" content="UDFF ile MR-PDFF çalışması için olgu kayıt formu">
+<meta name="theme-color" content="#0C6B78">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UDFF olgu">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{
+  --bg:#EEF2F4; --surface:#FFFFFF; --ink:#13232D; --muted:#5A6A75; --line:#CBD5DB;
+  --accent:#0C6B78; --accent-ink:#FFFFFF; --soft:#DCEBED; --warn:#A8401F; --ok:#2C6B3F;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --bg:#0E161B; --surface:#162128; --ink:#E4ECF0; --muted:#93A3AD; --line:#2C3B45;
+    --accent:#58B9C5; --accent-ink:#06262B; --soft:#1D3237; --warn:#F09A7C; --ok:#8FCF9F;
+  }
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px);-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.45 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--surface);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;
+  padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
+header h1{font-size:17px;margin:0;flex:1;font-weight:650;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.tabs a{padding:7px 12px;font-size:14px;text-decoration:none;color:var(--muted)}
+.tabs a[aria-current="page"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+main{max-width:640px;margin:0 auto;padding:12px 12px 120px}
+.note{font-size:13.5px;color:var(--muted);margin:4px 2px 12px}
+.note.warn{color:var(--warn)}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:0 0 12px;padding:12px}
+section h2{font-size:15px;margin:0 0 10px;font-weight:650}
+section h2 small{font-weight:400;color:var(--muted);font-size:13px;display:block;margin-top:2px}
+section h3{font-size:14px;margin:14px 0 8px;font-weight:650}
+section h3 small{font-weight:400;color:var(--muted);font-size:12.5px;display:block;margin-top:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.full{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--muted)}
+label>span{display:block;margin-bottom:3px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);
+  border:1px solid var(--line);border-radius:7px;padding:9px 10px;min-height:42px}
+textarea{min-height:64px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chk{display:flex;align-items:center;gap:9px;font-size:15px;color:var(--ink);min-height:42px}
+.chk input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--accent)}
+.rows{display:grid;gap:6px}
+.row{display:grid;gap:6px;align-items:center}
+.row.u{grid-template-columns:22px repeat(2,1fr)}
+.row.r{grid-template-columns:22px repeat(4,minmax(0,1fr))}
+.row b{font-size:13px;color:var(--muted);font-weight:500;text-align:center}
+.row.head b{font-size:11.5px;line-height:1.2}
+.row input{padding:8px 4px;text-align:center;min-height:40px}
+.calc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;padding:9px 10px;background:var(--soft);border-radius:7px;font-size:14px}
+.calc b{font-variant-numeric:tabular-nums}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--surface);border-top:1px solid var(--line);
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.bar>div{max-width:640px;margin:0 auto;display:flex;gap:8px;align-items:center}
+.bar .msg{flex:1;font-size:13.5px;color:var(--muted);min-width:0}
+.bar .msg.err{color:var(--warn)} .bar .msg.ok{color:var(--ok)}
+button{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  padding:10px 14px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+button.danger{color:var(--warn)}
+.strata{display:grid;gap:8px}
+.st{display:grid;grid-template-columns:86px 1fr 56px;gap:8px;align-items:center;font-size:14px}
+.track{height:10px;background:var(--bg);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.fill{height:100%;background:var(--accent);width:0}
+.st span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list button{width:100%;text-align:left;border:0;background:none;padding:11px 2px;display:grid;
+  grid-template-columns:1fr auto;gap:2px 10px;border-radius:0;min-height:0}
+.list .id{font-weight:600}
+.list .sub{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.list .v{font-variant-numeric:tabular-nums;font-size:14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.empty{color:var(--muted);font-size:14.5px;margin:6px 2px}
+.scr{display:grid;gap:8px}
+.scr .sr{display:grid;grid-template-columns:1fr 44px 64px 44px;gap:6px;align-items:center;font-size:14px}
+.scr input{text-align:center;padding:8px 4px}
+.scr button{padding:0;min-height:40px}
+[hidden]{display:none!important}
+.fmsg{font-size:13.5px;color:var(--muted);margin:8px 2px 0;white-space:pre-wrap}
+.fmsg.err{color:var(--warn)} .fmsg.ok{color:var(--ok)}
+.install{border-color:var(--accent);background:var(--soft)}
+.install p{margin:0;font-size:14px}
+.install .tools{margin-top:8px}
+#yedek-in{display:none}
+@media (max-width:360px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>UDFF olgu formu</h1>
+  <nav class="tabs" aria-label="Görünüm">
+    <a href="#form" id="tab-form">Form</a>
+    <a href="#liste" id="tab-liste">Liste</a>
+    <a href="#ara" id="tab-ara">Ara</a>
+  </nav>
+</header>
+
+<main>
+<section class="install" id="install" hidden>
+  <p id="install-txt"></p>
+  <div class="tools"><button type="button" class="primary" id="btn-install" hidden>Uygulamayı yükle</button><button type="button" id="btn-install-x">Kapat</button></div>
+</section>
+
+<div id="view-form">
+  <p class="note">Hasta adı, T.C. kimlik no ve dosya no yazmayın. Yalnızca çalışma numarası kullanın.</p>
+
+  <section>
+    <h2>Hasta</h2>
+    <div class="grid">
+      <label><span>Çalışma no</span><input data-k="no" autocomplete="off" autocapitalize="characters" placeholder="örn. U001"></label>
+      <label><span>Tarih</span><input data-k="tarih" type="date"></label>
+      <label><span>Grup</span><select data-k="grup"><option value="">Seçin</option><option>Türetme</option><option>Doğrulama</option></select></label>
+      <label class="chk"><input data-k="onam" type="checkbox">Yazılı onam alındı</label>
+      <label><span>Yaş</span><input data-k="yas" data-n inputmode="numeric"></label>
+      <label><span>Cinsiyet</span><select data-k="cins"><option value="">Seçin</option><option>K</option><option>E</option></select></label>
+      <label><span>Boy (cm)</span><input data-k="boy" data-n inputmode="decimal"></label>
+      <label><span>Kilo (kg)</span><input data-k="kilo" data-n inputmode="decimal"></label>
+    </div>
+    <div class="calc">BMI: <b id="c-bmi">–</b></div>
+  </section>
+
+  <section>
+    <h2>Klinik</h2>
+    <div class="grid">
+      <label><span>MR protokolü</span><select data-k="prot"><option value="">Seçin</option><option>Üst abdomen</option><option>Dinamik karaciğer</option><option>MRKP</option><option>Pankreas</option></select></label>
+      <label><span>Sekans sürümü</span><select data-k="surum"><option value="">Seçin</option><option>Yeni (6 mm)</option><option>Eski (8 mm)</option></select></label>
+      <label class="full"><span>MR endikasyonu</span><input data-k="endik" autocomplete="off"></label>
+      <label class="full"><span>Kronik karaciğer hastalığı</span><select data-k="kch"><option value="">Seçin</option><option>Yok</option><option>HBV</option><option>HCV</option><option>MASLD</option><option>Alkol</option><option>Diğer</option></select></label>
+      <label class="chk"><input data-k="dm" type="checkbox">Diyabet</label>
+      <label class="chk"><input data-k="lipid" type="checkbox">Hiperlipidemi öyküsü</label>
+      <label><span>ALT (U/L)</span><input data-k="alt" data-n inputmode="decimal"></label>
+      <label><span>AST (U/L)</span><input data-k="ast" data-n inputmode="decimal"></label>
+      <label><span>Trombosit (10⁹/L)</span><input data-k="plt" data-n inputmode="decimal"></label>
+      <label><span>Açlık (saat)</span><input data-k="aclik" data-n inputmode="decimal"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>USG <small>5C1 prob, sağ interkostal; ROI, kapsül işareti karaciğer kapsülüne hizalanarak yerleştirilir</small></h2>
+    <div class="grid">
+      <label><span>Geçersiz ölçüm sayısı</span><input data-k="gecersiz" data-n inputmode="numeric"></label>
+      <label><span>Operatör</span><input data-k="oper" autocomplete="off"></label>
+    </div>
+    <h3>UDFF <small>5 geçerli ölçüm, her biri ayrı kaydedilir. Ana değer 5 ölçümün medyanı; alt analizde ilk 3 ölçümün medyanı ile karşılaştırılır. Kalite: IQR/medyan ≤ 0,15. Derinlik: cihazın ekranda verdiği ROI derinliği (Depth).</small></h3>
+    <div class="rows" id="usg-rows">
+      <div class="row u head"><b></b><b>UDFF %</b><b>Derinlik cm</b></div>
+    </div>
+    <div class="calc">
+      <span>Medyan (ilk 3): <b id="c-u3">–</b></span>
+      <span>Medyan (5, ana değer): <b id="c-udff">–</b></span>
+      <span>IQR/medyan: <b id="c-iqr">–</b></span>
+      <span>Derinlik medyan: <b id="c-der">–</b></span>
+      <span>Geçerli: <b id="c-n">0</b>/5</span>
+    </div>
+    <h3>Sertlik (pSWE) <small>5 geçerli ölçüm, IQR/medyan ≤ 0,30</small></h3>
+    <div class="rows" id="swe-rows">
+      <div class="row u head"><b></b><b>Vs m/s</b><b>E kPa</b></div>
+    </div>
+    <div class="calc">
+      <span>Sertlik medyan: <b id="c-kpa">–</b></span>
+      <span>IQR/medyan: <b id="c-kiqr">–</b></span>
+      <span>Geçerli: <b id="c-kn">0</b>/5</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>MR <small>mDIXON-Quant. Sağ lob segment 5–8: 3 ROI (R1–R3). Sol lob segment 2–3: 2 ROI (L1–L2). Her biri ≈2 cm², damardan uzak. Hasta alımı bittikten sonra, UDFF sonuçları görülmeden ölçülür.</small></h2>
+    <div class="grid">
+      <label><span>Ölçen kişi</span><input data-k="okur" autocomplete="off"></label>
+      <label class="chk"><input data-k="kor" type="checkbox">USG sonucu görülmeden ölçüldü</label>
+    </div>
+    <div class="rows" id="mr-rows" style="margin-top:12px">
+      <div class="row r head"><b></b><b>Görüntü no</b><b>PDFF %</b><b>ROI sapma</b><b>R2* s⁻¹</b></div>
+    </div>
+    <div class="calc">
+      <span>PDFF sağ lob: <b id="c-pdff">–</b></span>
+      <span>PDFF sol lob: <b id="c-pdffl">–</b></span>
+      <span>PDFF tüm KC: <b id="c-pdfft">–</b></span>
+      <span>R2* sağ lob: <b id="c-r2">–</b></span>
+      <span>T2* (1000/R2*): <b id="c-t2">–</b></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>Dışlama ve notlar</h2>
+    <label class="chk"><input data-k="d_art" type="checkbox">MR’da hareket artefaktı</label>
+    <label class="chk"><input data-k="d_roi" type="checkbox">ROI’ye uygun alan yok</label>
+    <label class="chk"><input data-k="d_usg" type="checkbox">USG yetersiz</label>
+    <label class="chk"><input data-k="d_olc" type="checkbox">5 UDFF veya 5 sertlik ölçümü alınamadı</label>
+    <label style="margin-top:8px"><span>Notlar</span><textarea data-k="notlar"></textarea></label>
+  </section>
+
+  <div class="tools">
+    <button type="button" id="btn-new">Yeni boş form</button>
+    <button type="button" id="btn-del" class="danger" hidden>Bu olguyu sil</button>
+  </div>
+</div>
+
+<div id="view-liste" hidden>
+  <section>
+    <h2>PDFF gruplarına göre ilerleme <small>Tang eşikleri: S0 &lt; %6,4 · S1 %6,4–17,4 · S2 %17,4–22,1 · S3 ≥ %22,1</small></h2>
+    <div class="strata" id="strata"></div>
+    <h3>UDFF dağılımı <small>Yalnızca izlem içindir. Alım ardışıktır; asıl gruplama PDFF'e göre yapılır. Eşikler %5 ve %7.</small></h3>
+    <div class="strata" id="ustrata"></div>
+    <div class="calc"><span>Toplam: <b id="t-all">0</b></span><span>Türetme: <b id="t-tur">0</b>/140</span><span>Doğrulama: <b id="t-dog">0</b>/60</span><span>Dışlanan: <b id="t-dis">0</b></span></div>
+  </section>
+  <section>
+    <h2>Tarama kaydı (STARD) <small>mDIXON-Quant çekilen hastaları her gün sayıp kaydedin. Dahil edilen ve dışlananlar formdan otomatik gelir.</small></h2>
+    <div class="scr" id="scr"></div>
+    <div class="calc" id="flow"></div>
+    <div class="tools"><button type="button" class="primary" id="btn-scr">Taramayı kaydet</button></div>
+  </section>
+  <section>
+    <h2>Kayıtlı olgular</h2>
+    <p class="empty" id="list-empty">Henüz kayıt yok. İlk olguyu Form sekmesinden girin.</p>
+    <ul class="list" id="list"></ul>
+    <div class="tools"><button type="button" class="primary" id="btn-xlsx">Excel indir</button><button type="button" id="btn-csv">CSV indir</button></div>
+    <p class="note">Excel dosyası tüm olguları, girdiğiniz alanları ve hesaplanan değerleri (UDFF medyanları ilk 3 ve 5, IQR/medyan, ROI derinliği medyanı, sertlik, R2*, T2*, PDFF derecesi, UDFF ≥ eşik sütunları ve UDFF sınıfı) içerir. İkinci sayfa "Çapraz tablo": PDFF derecesi × UDFF sınıfı ve steatoz için duyarlılık, özgüllük, PPD, NPD (tümü, türetme, doğrulama). Eşikler (%5, %7) o sayfada değiştirilebilir. CSV aynı giriş sütunlarını noktalı virgül ayraçlı verir.</p>
+  </section>
+  <section>
+    <h2>Yedekleme ve aktarma <small>Kayıtlar yalnızca bu cihazda saklanır, internete gönderilmez. Uygulamayı silerseniz ya da tarayıcı verilerini temizlerseniz kayıtlar da silinir; düzenli olarak yedek dosyası indirin.</small></h2>
+    <p class="fmsg" id="yedek-son" style="margin-top:0"></p>
+    <div class="tools"><button type="button" class="primary" id="btn-yedek">Yedek dosyası indir</button><button type="button" id="btn-yukle">Yedekten yükle</button></div>
+    <input type="file" id="yedek-in" accept=".json,application/json,text/plain">
+    <h3>Metinle aktarma <small>Claude’daki eski formdan aktarmak için: orada Liste sekmesinde “Listeyi kopyala”ya basın, metni aşağıdaki kutuya yapıştırıp “İçe aktar”a basın. Aynı yolla bu uygulamadan başka bir cihaza da taşıyabilirsiniz. Metin olgu verilerini içerir, yalnızca kendi cihazlarınızda kullanın.</small></h3>
+    <div class="tools" style="margin-top:0"><button type="button" id="btn-xcopy">Listeyi kopyala</button></div>
+    <textarea id="x-out" readonly hidden style="margin-top:8px" aria-label="Kopyalanacak liste"></textarea>
+    <label style="margin-top:12px"><span>Kopyalanan metni buraya yapıştırın</span><textarea id="x-in" spellcheck="false" autocomplete="off"></textarea></label>
+    <div class="tools"><button type="button" id="btn-ximp">İçe aktar</button></div>
+    <p class="fmsg" id="x-msg" hidden></p>
+  </section>
+</div>
+
+<div id="view-ara" hidden>
+  <section>
+    <h2>Olgu ara <small>Çalışma no / dosya kayıt no, tarih, endikasyon, operatör veya notlarda arar. Büyük-küçük harf ve boşluk fark etmez.</small></h2>
+    <input id="q" type="search" autocomplete="off" autocapitalize="characters" enterkeyhint="search" placeholder="Numara veya kelime yazın" aria-label="Olgu ara">
+    <p class="empty" id="q-msg">Aramak için yazmaya başlayın.</p>
+    <ul class="list" id="q-list"></ul>
+  </section>
+</div>
+</main>
+
+<div class="bar" id="bar"><div>
+  <span class="msg" id="msg">Açılıyor…</span>
+  <button type="button" class="primary" id="btn-save" disabled>Kaydet</button>
+</div></div>
+
+<script src="xlsx.full.min.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
