@@ -1,5 +1,7 @@
 # UDFF olgu formu: telefon uygulaması (PWA)
 
+Adres: https://drak9903-svg.github.io/Udff-mobil/
+
 Bu klasördeki dosyalar, internetsiz de çalışan ve telefonun ana ekranına eklenebilen bir uygulamadır.
 Kayıtlar yalnızca telefonda tutulur, hiçbir sunucuya gönderilmez.
 
@@ -28,8 +30,13 @@ Uygulama silinirse ya da tarayıcı verileri temizlenirse kayıtlar da silinir.
 **Liste > Yedek dosyası indir** ile düzenli yedek alın (uygulama son yedeğin tarihini gösterir, 7 günü geçince kırmızı uyarır).
 Yedeği e-posta veya buluta da kaydedin. Geri yüklemek için **Yedekten yükle**.
 
+## Fotoğraftan doldur
+Kendi Claude API anahtarınızla çalışır (console.anthropic.com > API Keys; hesapta kredi olmalı).
+Anahtarı Form sekmesindeki "Fotoğraftan doldur" kutusuna bir kez girin; yalnızca bu cihazda saklanır.
+Fotoğraflar okunmak için Anthropic'e gönderilir (Claude Opus 5.5); fotoğraf başına yaklaşık 2 cent tutar ve internet gerekir.
+Okunan değerler yalnızca boş alanlara yazılır ve renkli işaretlenir; kaydetmeden önce kontrol edin.
+
 ## Claude sürümünden farkları
-- "Fotoğraftan doldur" yok: bu özellik Claude'un görüntü okumasını kullanıyordu.
 - Kayıtlar cihazlar arasında kendiliğinden eşitlenmez; taşımak için yedek dosyası veya "Listeyi kopyala" kullanın.
 - Form alanları, hesaplamalar, PDFF/UDFF grupları, STARD tarama, arama, Excel (Çapraz tablo dahil) ve CSV çıktısı aynıdır.
 

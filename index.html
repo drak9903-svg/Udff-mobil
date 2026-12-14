@@ -106,6 +106,11 @@ button.danger{color:var(--warn)}
 .install p{margin:0;font-size:14px}
 .install .tools{margin-top:8px}
 #yedek-in{display:none}
+#f-in{display:none}
+.ai{background:var(--soft)!important;border-color:var(--accent)!important}
+.keyrow{display:flex;gap:8px;margin-top:8px}
+.keyrow input{flex:1;min-width:0}
+.linkbtn{border:0;background:none;color:var(--accent);padding:6px 0;min-height:0;text-decoration:underline;font-size:13.5px}
 @media (max-width:360px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -127,6 +132,20 @@ button.danger{color:var(--warn)}
 
 <div id="view-form">
   <p class="note">Hasta adı, T.C. kimlik no ve dosya no yazmayın. Yalnızca çalışma numarası kullanın.</p>
+
+  <section id="foto">
+    <h2>Fotoğraftan doldur <small>USG ölçüm ekranları, MR ROI ekranları, laboratuvar ve hasta bilgisi fotoğraflarını seçin. Claude okur, değerleri boş alanlara sırayla yazar ve renkli işaretler; kaydetmeden önce kontrol edin. Ad ve kimlik bilgileri aktarılmaz.</small></h2>
+    <div id="f-key" hidden>
+      <p class="note" style="margin:0">Bu özellik kendi Claude API anahtarınızla çalışır ve kullanım kadar ücretlendirilir (fotoğraf başına yaklaşık 2 cent). Anahtarı <b>console.anthropic.com</b> &gt; API Keys bölümünden alın. Anahtar yalnızca bu cihazda saklanır. Fotoğraflar okunmak için Anthropic’e gönderilir; mümkünse hasta adı görünmeyecek şekilde çekin.</p>
+      <div class="keyrow"><input id="f-keyin" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." aria-label="Claude API anahtarı"><button type="button" class="primary" id="btn-key">Kaydet</button></div>
+    </div>
+    <div id="f-ready" hidden>
+      <input type="file" id="f-in" accept="image/*" multiple>
+      <div class="tools" style="margin-top:0"><button type="button" class="primary" id="btn-foto">Fotoğraf seç ve oku</button><button type="button" id="btn-fstop" hidden>Durdur</button></div>
+      <button type="button" class="linkbtn" id="btn-keyx">API anahtarını değiştir veya sil</button>
+    </div>
+    <p class="fmsg" id="f-msg" hidden></p>
+  </section>
 
   <section>
     <h2>Hasta</h2>
@@ -271,6 +290,7 @@ button.danger{color:var(--warn)}
 </div></div>
 
 <script src="xlsx.full.min.js" defer></script>
+<script src="claude-sdk.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

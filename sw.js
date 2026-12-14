@@ -1,7 +1,7 @@
 /* UDFF olgu formu: çevrimdışı önbellek. Dosyalar değişince SURUM'ü artırın. */
-var SURUM = "udff-mobil-v1";
+var SURUM = "udff-mobil-v2";
 var DOSYALAR = [
-  "./", "./index.html", "./app.js", "./xlsx.full.min.js", "./manifest.webmanifest",
+  "./", "./index.html", "./app.js", "./xlsx.full.min.js", "./claude-sdk.js", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png", "./icons/favicon.png"
 ];

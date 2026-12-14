@@ -112,6 +112,7 @@ function showCalc(){
 function fill(o){
   document.querySelectorAll("[data-k]").forEach(function(el){
     var k=el.getAttribute("data-k"), v=o?o[k]:null;
+    el.classList.remove("ai");
     if(el.type==="checkbox") el.checked=!!v;
     else if(v==null) el.value="";
     else el.value=(typeof v==="number")?String(v).replace(".",","):v;
@@ -435,7 +436,7 @@ function route(){
 window.addEventListener("hashchange",route); route();
 
 var t=null;
-document.addEventListener("input",function(e){ if(!e.target.closest("[data-k]")) return; showCalc(); clearTimeout(t); t=setTimeout(saveDraft,600); });
+document.addEventListener("input",function(e){ if(!e.target.closest("[data-k]")) return; e.target.classList.remove("ai"); showCalc(); clearTimeout(t); t=setTimeout(saveDraft,600); });
 document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden"){ clearTimeout(t); saveDraft(); } });
 $("#btn-save").addEventListener("click",save);
 $("#btn-del").addEventListener("click",del);
@@ -468,6 +469,146 @@ try{
   });
   if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(function(){});
 }catch(e){ col=null; say("Bu tarayıcıda kayıt yapılamıyor (gizli sekme olabilir).","err"); }
+
+/* fotoğraftan doldur: kullanıcının kendi Claude API anahtarıyla */
+var KEY="udff-mobil-api-anahtari", MODEL="claude-opus-5-5", PER_REQ=8, MAXPX=2000;
+var FP=[
+"These are photos from a liver-fat research study: ultrasound UDFF (ultrasound-derived fat fraction) and point shear-wave elastography screens, MRI mDIXON-Quant ROI measurements on PDFF and R2*/T2* maps, lab result sheets and patient info. They may be phone photos of a monitor. The photos are given in the order the user took them.",
+"Extract ONLY the measurement values you can actually read. NEVER output patient names, ID numbers, file/protocol numbers or dates of birth.",
+"Rules:",
+"- yas = age in years; cins K=female E=male; boy in cm; kilo in kg; alt/ast in U/L; plt = platelets in 10^9/L (same number as 10^3/uL); gecersiz = number of invalid/failed ultrasound measurements if the device shows it.",
+"- udff: one item per distinct UDFF measurement, in measurement order (use the measurement number or time on screen if visible, otherwise photo order). udff in %, der = ROI depth (Depth) in cm.",
+"- swe: one item per distinct shear-wave measurement in order; vs = shear wave speed m/s, kpa = elasticity kPa.",
+"- If one screen or results table lists several measurements, include each one. Do not list the same measurement twice even if it appears in two photos. Ignore summary rows (median, mean, IQR).",
+"- mr: one item per ROI. ROI on a fat-fraction/PDFF map: mean value in % goes in pdff, ROI standard deviation in sd. ROI on an R2* map: mean in s^-1 goes in r2; if only T2* in ms is shown, r2 = 1000/T2*. img = image/slice number shown on screen. lob = sag (right lobe) or sol (left lobe) only if clearly labeled or anatomically unambiguous, else null.",
+"- Use null or an empty array when something is not visible. Do not guess.",
+"- not: a short note IN TURKISH about anything unreadable or uncertain, or an empty string."
+].join("\n");
+var NUM={anyOf:[{type:"number"},{type:"null"}]}, STRN={anyOf:[{type:"string"},{type:"null"}]};
+function obj(props){ return {type:"object",additionalProperties:false,required:Object.keys(props),properties:props}; }
+var SCHEMA=obj({
+  yas:NUM, cins:{anyOf:[{type:"string",enum:["K","E"]},{type:"null"}]}, boy:NUM, kilo:NUM, alt:NUM, ast:NUM, plt:NUM, gecersiz:NUM,
+  udff:{type:"array",items:obj({udff:{type:"number"},der:NUM})},
+  swe:{type:"array",items:obj({vs:NUM,kpa:NUM})},
+  mr:{type:"array",items:obj({img:STRN,pdff:NUM,sd:NUM,r2:NUM,lob:{anyOf:[{type:"string",enum:["sag","sol"]},{type:"null"}]}})},
+  not:{type:"string"}
+});
+var fCtl=null, useFallbacks=true;
+function getKey(){ try{ return localStorage.getItem(KEY)||""; }catch(e){ return ""; } }
+function fsay(t,cls){ var m=$("#f-msg"); m.hidden=!t; m.textContent=t||""; m.className="fmsg"+(cls?" "+cls:""); }
+function keyView(){ var k=!!getKey(); $("#f-key").hidden=k; $("#f-ready").hidden=!k; }
+$("#btn-key").addEventListener("click",function(){
+  var v=$("#f-keyin").value.trim();
+  if(!/^sk-ant-/.test(v)){ fsay("Bu bir Claude API anahtarına benzemiyor; “sk-ant-” ile başlamalı.","err"); return; }
+  try{ localStorage.setItem(KEY,v); }catch(e){ fsay("Anahtar kaydedilemedi.","err"); return; }
+  $("#f-keyin").value=""; keyView(); fsay("Anahtar bu cihaza kaydedildi. Artık fotoğraf seçebilirsiniz.","ok");
+});
+$("#btn-keyx").addEventListener("click",function(){ try{ localStorage.removeItem(KEY); }catch(e){} keyView(); fsay("Anahtar silindi. Yeni anahtarı yazıp kaydedin."); });
+keyView();
+
+function fld(k){ return document.querySelector('[data-k="'+k+'"]'); }
+function empty(k){ var el=fld(k); return !!el&&el.value.trim()===""; }
+function put(k,v){
+  var el=fld(k); if(!el||v==null||v===""||el.value.trim()!=="") return 0;
+  if(el.hasAttribute("data-n")){ v=num(v); if(v==null) return 0; el.value=String(Math.round(v*1000)/1000).replace(".",","); }
+  else if(el.tagName==="SELECT"){ v=String(v); if(![].some.call(el.options,function(o){return o.value===v})) return 0; el.value=v; }
+  else el.value=String(v);
+  el.classList.add("ai"); return 1;
+}
+function slot(idx,k){ for(var j=0;j<idx.length;j++) if(empty(k.replace("#",idx[j]))) return idx[j]; return null; }
+function merge(r){
+  var n=0, lost=0; if(!r||typeof r!=="object") return {n:0,lost:0,not:""};
+  ["yas","cins","boy","kilo","alt","ast","plt","gecersiz"].forEach(function(k){ n+=put(k,r[k]); });
+  var all=[1,2,3,4,5];
+  (Array.isArray(r.udff)?r.udff:[]).forEach(function(m){ if(!m||num(m.udff)==null) return; var i=slot(all,"u#_udff"); if(i==null){lost++;return;} n+=put("u"+i+"_udff",m.udff)+put("u"+i+"_der",m.der); });
+  (Array.isArray(r.swe)?r.swe:[]).forEach(function(m){ if(!m||(num(m.vs)==null&&num(m.kpa)==null)) return;
+    var i=null; for(var j=1;j<=5;j++) if(empty("u"+j+"_vs")&&empty("u"+j+"_kpa")){i=j;break;}
+    if(i==null){lost++;return;} n+=put("u"+i+"_vs",m.vs)+put("u"+i+"_kpa",m.kpa); });
+  (Array.isArray(r.mr)?r.mr:[]).forEach(function(m){ if(!m) return;
+    var idx=m.lob==="sag"?[1,2,3]:m.lob==="sol"?[4,5]:all, i;
+    if(num(m.pdff)!=null){ i=slot(idx,"r#_pdff"); if(i==null){lost++;return;} n+=put("r"+i+"_pdff",m.pdff)+put("r"+i+"_sd",m.sd)+put("r"+i+"_img",m.img)+put("r"+i+"_r2",m.r2); }
+    else if(num(m.r2)!=null){ i=slot(m.lob==="sol"?[4,5]:[1,2,3,4,5],"r#_r2"); if(i==null){lost++;return;} n+=put("r"+i+"_r2",m.r2); }
+  });
+  return {n:n,lost:lost,not:typeof r.not==="string"?r.not.trim():""};
+}
+
+/* fotoğrafı küçült (API görsel sınırı 5 MB) ve base64 JPEG'e çevir */
+function loadBitmap(file){
+  if(window.createImageBitmap) return createImageBitmap(file,{imageOrientation:"from-image"}).catch(function(){ return loadImg(file); });
+  return loadImg(file);
+}
+function loadImg(file){ return new Promise(function(res,rej){ var u=URL.createObjectURL(file), im=new Image(); im.onload=function(){ res(im); setTimeout(function(){URL.revokeObjectURL(u);},0); }; im.onerror=function(){ URL.revokeObjectURL(u); var e=new Error("image"); e.code="image_rejected"; rej(e); }; im.src=u; }); }
+function toJpeg(file){
+  return loadBitmap(file).then(function(bm){
+    var w=bm.width, h=bm.height, s=Math.min(1,MAXPX/Math.max(w,h)), c=document.createElement("canvas");
+    c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+    if(bm.close) bm.close();
+    return c.toDataURL("image/jpeg",0.85).split(",")[1];
+  });
+}
+
+function askClaude(images,batch,total,signal){
+  var client=new window.Anthropic({apiKey:getKey(),dangerouslyAllowBrowser:true,maxRetries:2,timeout:180000});
+  var content=images.map(function(d){ return {type:"image",source:{type:"base64",media_type:"image/jpeg",data:d}}; });
+  content.push({type:"text",text:FP+(total>1?"\n\nThis is batch "+batch+" of "+total+".":"")});
+  var req={model:MODEL,max_tokens:16000,output_config:{effort:"high",format:{type:"json_schema",schema:SCHEMA}},messages:[{role:"user",content:content}]};
+  if(useFallbacks){ req.betas=["server-side-fallback-2026-07-01"]; req.fallbacks="default"; }
+  return client.beta.messages.create(req,{signal:signal}).catch(function(e){
+    if(useFallbacks&&e&&e.status===400&&/fallback/i.test(String(e.message))){ useFallbacks=false; return askClaude(images,batch,total,signal); }
+    throw e;
+  }).then(function(r){
+    if(r&&r.stop_reason==="refusal"){ var x=new Error("refused"); x.code="refused"; throw x; }
+    if(r&&r.stop_reason==="max_tokens"){ var y=new Error("max"); y.code="invalid_json"; throw y; }
+    var t=(r&&r.content||[]).filter(function(b){return b.type==="text"}).map(function(b){return b.text}).join("");
+    try{ return JSON.parse(t); }catch(e){ var z=new Error("json"); z.code="invalid_json"; throw z; }
+  });
+}
+function fErr(e){
+  var A=window.Anthropic||{}, st=e&&e.status, msg=String(e&&e.message||"");
+  if(e&&(e.name==="AbortError"||(A.APIUserAbortError&&e instanceof A.APIUserAbortError))) return null;
+  if(st===401) return "API anahtarı geçersiz. “API anahtarını değiştir” ile doğru anahtarı girin.";
+  if(st===403) return "Bu API anahtarının bu işleme izni yok.";
+  if(st===400&&/credit|balance|billing/i.test(msg)) return "Claude hesabınızda kredi kalmamış. console.anthropic.com > Billing bölümünden kredi ekleyin.";
+  if(st===400&&/image/i.test(msg)) return "Bir fotoğraf okunamadı (biçim veya boyut). Başka bir fotoğraf deneyin.";
+  if(st===413) return "Fotoğraflar çok büyük. Daha az fotoğrafla tekrar deneyin.";
+  if(st===429) return "Kullanım sınırına ulaşıldı. Biraz sonra tekrar deneyin.";
+  if(st===529||st>=500) return "Claude şu an yoğun. Birkaç dakika sonra tekrar deneyin.";
+  if(e&&e.code==="image_rejected") return "Bir fotoğraf açılamadı. Başka bir fotoğraf deneyin.";
+  if(e&&e.code==="invalid_json") return "Fotoğraflardan değer çıkarılamadı. Daha net bir fotoğrafla tekrar deneyin.";
+  if(e&&e.code==="refused") return "Bu fotoğraflar işlenemedi.";
+  if(!navigator.onLine) return "İnternet bağlantısı yok. Fotoğraf okuma için internet gerekir.";
+  return "Okuma sırasında bağlantı hatası oldu. Tekrar deneyin.";
+}
+function readPhotos(files){
+  if(!files||!files.length) return;
+  if(!window.Anthropic){ fsay("Claude bileşeni yüklenemedi. Uygulamayı internete bağlıyken yeniden açın.","err"); return; }
+  if(!getKey()){ keyView(); fsay("Önce API anahtarını girin.","err"); return; }
+  files=[].slice.call(files); var chunks=[]; for(var i=0;i<files.length;i+=PER_REQ) chunks.push(files.slice(i,i+PER_REQ));
+  fCtl=new AbortController(); var sig=fCtl.signal, tot={n:0,lost:0,notes:[]}, k=0;
+  $("#btn-foto").disabled=true; $("#btn-fstop").hidden=false;
+  function step(){
+    if(k>=chunks.length) return Promise.resolve();
+    if(sig.aborted){ var a=new Error("abort"); a.name="AbortError"; return Promise.reject(a); }
+    fsay(files.length+" fotoğraf okunuyor…"+(chunks.length>1?" ("+(k+1)+"/"+chunks.length+")":"")+" Bu 1–2 dakika sürebilir.");
+    return Promise.all(chunks[k].map(toJpeg)).then(function(imgs){ return askClaude(imgs,k+1,chunks.length,sig); }).then(function(r){
+      var m=merge(r); tot.n+=m.n; tot.lost+=m.lost; if(m.not) tot.notes.push(m.not); showCalc(); saveDraft(); k++; return step();
+    });
+  }
+  step().then(function(){
+    var t=tot.n?tot.n+" alan dolduruldu. Renkli alanları kontrol edip Kaydet’e basın.":"Doldurulacak yeni değer bulunamadı (alanlar dolu olabilir).";
+    if(tot.lost) t+="\n"+tot.lost+" ölçüm için boş satır kalmadı, yazılmadı.";
+    if(tot.notes.length) t+="\nNot: "+tot.notes.join(" ");
+    fsay(t,tot.n?"ok":"");
+    var first=document.querySelector(".ai"); if(first) first.scrollIntoView({block:"center",behavior:"smooth"});
+  }).catch(function(e){
+    showCalc(); saveDraft(); var m=fErr(e);
+    if(m==null) fsay(tot.n?"Durduruldu. "+tot.n+" alan dolduruldu.":"Durduruldu.");
+    else fsay((tot.n?tot.n+" alan dolduruldu, sonra hata oldu. ":"")+m,"err");
+  }).then(function(){ $("#btn-foto").disabled=false; $("#btn-fstop").hidden=true; fCtl=null; });
+}
+$("#btn-foto").addEventListener("click",function(){ $("#f-in").value=""; $("#f-in").click(); });
+$("#f-in").addEventListener("change",function(){ readPhotos(this.files); });
+$("#btn-fstop").addEventListener("click",function(){ if(fCtl) fCtl.abort(); });
 
 /* çevrimdışı çalışma */
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol)){
