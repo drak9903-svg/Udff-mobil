@@ -107,6 +107,7 @@ button.danger{color:var(--warn)}
 .install .tools{margin-top:8px}
 #yedek-in{display:none}
 #f-in{display:none}
+label.off{opacity:.45}
 .list li.st-row{display:flex;align-items:center;gap:4px}
 .list li.st-row>button:last-child{flex:1;min-width:0;width:auto}
 .list li.st-row>button.dot{flex:none;width:40px;height:44px;padding:0;grid-template-columns:none;place-items:center;border-radius:999px}
@@ -182,6 +183,7 @@ button.danger{color:var(--warn)}
       <label class="full"><span>Kronik karaciğer hastalığı</span><select data-k="kch"><option value="">Seçin</option><option>Yok</option><option>HBV</option><option>HCV</option><option>MASLD</option><option>Alkol</option><option>Diğer</option></select></label>
       <label class="chk"><input data-k="dm" type="checkbox">Diyabet</label>
       <label class="chk"><input data-k="lipid" type="checkbox">Hiperlipidemi öyküsü</label>
+      <label class="chk full"><input data-k="lab_yok" type="checkbox">Laboratuvar yok (ALT, AST, trombosit bakılmadı)</label>
       <label><span>ALT (U/L)</span><input data-k="alt" data-n inputmode="decimal"></label>
       <label><span>AST (U/L)</span><input data-k="ast" data-n inputmode="decimal"></label>
       <label><span>Trombosit (10⁹/L)</span><input data-k="plt" data-n inputmode="decimal"></label>

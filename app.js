@@ -58,6 +58,11 @@ function med(a){ a=a.filter(function(x){return x!=null}).sort(function(x,y){retu
 function quant(a,p){ a=a.slice().sort(function(x,y){return x-y}); var k=(a.length-1)*p, f=Math.floor(k), c=Math.ceil(k); return a[f]+(a[c]-a[f])*(k-f); }
 function iqrm(a,m){ a=a.filter(function(x){return x!=null}); return (a.length>=4&&m)?(quant(a,.75)-quant(a,.25))/m:null; }
 
+var LAB=["alt","ast","plt"];
+function labState(){
+  var off=!!(document.querySelector('[data-k="lab_yok"]')||{}).checked;
+  LAB.forEach(function(k){ var el=document.querySelector('[data-k="'+k+'"]'); if(!el) return; el.disabled=off; el.closest("label").classList.toggle("off",off); });
+}
 function collect(){
   var o={}; document.querySelectorAll("[data-k]").forEach(function(el){
     var k=el.getAttribute("data-k");
@@ -65,6 +70,7 @@ function collect(){
     else if(el.hasAttribute("data-n")) o[k]=num(el.value);
     else o[k]=el.value.trim();
   });
+  if(o.lab_yok) LAB.forEach(function(k){ o[k]=null; });
   return o;
 }
 function derive(o){
@@ -117,7 +123,7 @@ function fill(o){
     else if(v==null) el.value="";
     else el.value=(typeof v==="number")?String(v).replace(".",","):v;
   });
-  showCalc();
+  labState(); showCalc();
 }
 function today(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function say(t,cls){ var m=$("#msg"); m.textContent=t; m.className="msg"+(cls?" "+cls:""); }
@@ -362,7 +368,7 @@ function restoreFile(f){
 }
 
 /* sütunlar */
-function KEYS(){ var i, k=["no","tarih","grup","onam","yas","cins","boy","kilo","prot","surum","endik","kch","dm","lipid","alt","ast","plt","aclik","gecersiz","oper"];
+function KEYS(){ var i, k=["no","tarih","grup","onam","yas","cins","boy","kilo","prot","surum","endik","kch","dm","lipid","lab_yok","alt","ast","plt","aclik","gecersiz","oper"];
   UF.forEach(function(f){ for(i=1;i<=5;i++) k.push("u"+i+"_"+f); });
   SF.forEach(function(f){ for(i=1;i<=5;i++) k.push("u"+i+"_"+f); });
   k.push("okur","kor","sectra");
@@ -427,7 +433,7 @@ function xlsx(){
   if(!cases.length){ say("İndirilecek kayıt yok.","err"); return; }
   if(!window.XLSX){ say("Excel bileşeni yüklenemedi. CSV indirmeyi deneyin.","err"); return; }
   var i, keys=KEYS();
-  var H=["Çalışma no","Tarih","Grup","Onam (1/0)","Yaş","Cinsiyet","Boy (cm)","Kilo (kg)","MR protokolü","Sekans sürümü","MR endikasyonu","Kronik KC hastalığı","Diyabet (1/0)","Hiperlipidemi öyküsü (1/0)","ALT (U/L)","AST (U/L)","Trombosit (10⁹/L)","Açlık (saat)","Geçersiz ölçüm sayısı","Operatör"];
+  var H=["Çalışma no","Tarih","Grup","Onam (1/0)","Yaş","Cinsiyet","Boy (cm)","Kilo (kg)","MR protokolü","Sekans sürümü","MR endikasyonu","Kronik KC hastalığı","Diyabet (1/0)","Hiperlipidemi öyküsü (1/0)","Laboratuvar yok (1/0)","ALT (U/L)","AST (U/L)","Trombosit (10⁹/L)","Açlık (saat)","Geçersiz ölçüm sayısı","Operatör"];
   ["UDFF %","ROI derinliği cm"].forEach(function(n){ for(i=1;i<=5;i++) H.push(n+" "+i); });
   ["Vs m/s","E kPa"].forEach(function(n){ for(i=1;i<=5;i++) H.push(n+" "+i); });
   H.push("MR ölçen kişi","Kör ölçüm (1/0)","Sectra’ya eklendi (1/0)");
@@ -476,6 +482,7 @@ var t=null;
 document.addEventListener("input",function(e){ if(!e.target.closest("[data-k]")) return; e.target.classList.remove("ai"); showCalc(); clearTimeout(t); t=setTimeout(saveDraft,600); });
 document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden"){ clearTimeout(t); saveDraft(); } });
 $("#btn-save").addEventListener("click",save);
+document.querySelector('[data-k="lab_yok"]').addEventListener("change",labState);
 $("#btn-del").addEventListener("click",del);
 $("#btn-new").addEventListener("click",function(){ clearDraft(); blank(); say("Yeni form."); window.scrollTo(0,0); });
 $("#btn-csv").addEventListener("click",csv);
@@ -546,7 +553,7 @@ keyView();
 function fld(k){ return document.querySelector('[data-k="'+k+'"]'); }
 function empty(k){ var el=fld(k); return !!el&&el.value.trim()===""; }
 function put(k,v){
-  var el=fld(k); if(!el||v==null||v===""||el.value.trim()!=="") return 0;
+  var el=fld(k); if(!el||el.disabled||v==null||v===""||el.value.trim()!=="") return 0;
   if(el.hasAttribute("data-n")){ v=num(v); if(v==null) return 0; el.value=String(Math.round(v*1000)/1000).replace(".",","); }
   else if(el.tagName==="SELECT"){ v=String(v); if(![].some.call(el.options,function(o){return o.value===v})) return 0; el.value=v; }
   else el.value=String(v);
