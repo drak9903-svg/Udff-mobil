@@ -70,6 +70,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .row input{padding:8px 4px;text-align:center;min-height:40px}
 .calc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;padding:9px 10px;background:var(--soft);border-radius:7px;font-size:14px}
 .calc b{font-variant-numeric:tabular-nums}
+.calc b.bad{color:var(--warn)}
+.qc{margin:8px 2px 0;font-size:13.5px;font-weight:600;color:var(--warn)}
+#hbv-box{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--surface);border-top:1px solid var(--line);
   padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
 .bar>div{max-width:640px;margin:0 auto;display:flex;gap:8px;align-items:center}
@@ -163,15 +166,18 @@ label.off{opacity:.45}
     <h2>Hasta</h2>
     <div class="grid">
       <label><span>Çalışma no</span><input data-k="no" autocomplete="off" autocapitalize="characters" placeholder="örn. U001"></label>
-      <label><span>Tarih</span><input data-k="tarih" type="date"></label>
+      <label><span>Kayıt tarihi</span><input data-k="tarih" type="date"></label>
+      <label><span>USG (UDFF) tarihi</span><input data-k="usg_tarih" type="date"></label>
+      <label><span>MR tarihi</span><input data-k="mr_tarih" type="date"></label>
       <label><span>Grup</span><select data-k="grup"><option value="">Seçin</option><option>Türetme</option><option>Doğrulama</option></select></label>
-      <label class="chk"><input data-k="onam" type="checkbox">Yazılı onam alındı</label>
+      <label class="chk"><input data-k="onam" type="checkbox">Yazılı onam var (zorunlu değil)</label>
       <label><span>Yaş</span><input data-k="yas" data-n inputmode="numeric"></label>
       <label><span>Cinsiyet</span><select data-k="cins"><option value="">Seçin</option><option>K</option><option>E</option></select></label>
       <label><span>Boy (cm)</span><input data-k="boy" data-n inputmode="decimal"></label>
       <label><span>Kilo (kg)</span><input data-k="kilo" data-n inputmode="decimal"></label>
     </div>
-    <div class="calc">BMI: <b id="c-bmi">–</b></div>
+    <div class="calc"><span>USG–MR arası: <b id="c-gun">–</b></span><span>BMI: <b id="c-bmi">–</b></span></div>
+    <p class="qc" id="q-gun" role="status" hidden>USG ile MR arası 30 günü aşıyor. Olgu dışlanan sayılır; tarihleri kontrol edin.</p>
   </section>
 
   <section>
@@ -181,6 +187,7 @@ label.off{opacity:.45}
       <label><span>Sekans sürümü</span><select data-k="surum"><option value="">Seçin</option><option>Yeni (6 mm)</option><option>Eski (8 mm)</option></select></label>
       <label class="full"><span>MR endikasyonu</span><input data-k="endik" autocomplete="off"></label>
       <label class="full"><span>Kronik karaciğer hastalığı</span><select data-k="kch"><option value="">Seçin</option><option>Yok</option><option>HBV</option><option>HCV</option><option>MASLD</option><option>Alkol</option><option>Diğer</option></select></label>
+      <label class="full"><span>HBV</span><select data-k="hbv"><option value="">Seçin</option><option>Var</option><option>Yok</option><option>Bilinmiyor</option></select></label>
       <label class="chk"><input data-k="dm" type="checkbox">Diyabet</label>
       <label class="chk"><input data-k="lipid" type="checkbox">Hiperlipidemi öyküsü</label>
       <label class="chk full"><input data-k="lab_yok" type="checkbox">Laboratuvar yok (ALT, AST, trombosit bakılmadı)</label>
@@ -188,6 +195,13 @@ label.off{opacity:.45}
       <label><span>AST (U/L)</span><input data-k="ast" data-n inputmode="decimal"></label>
       <label><span>Trombosit (10⁹/L)</span><input data-k="plt" data-n inputmode="decimal"></label>
       <label><span>Açlık (saat)</span><input data-k="aclik" data-n inputmode="decimal"></label>
+    </div>
+    <div id="hbv-box" hidden>
+      <div class="grid">
+        <label><span>HBV DNA (IU/mL)</span><input data-k="hbvdna" autocomplete="off" placeholder="sayı veya saptanamadı"></label>
+        <label><span>Antiviral tedavi</span><select data-k="antiviral"><option value="">Seçin</option><option>Almıyor</option><option>Entekavir</option><option>Tenofovir (TDF)</option><option>Tenofovir (TAF)</option><option>Diğer</option><option>Bilinmiyor</option></select></label>
+      </div>
+      <p class="note" style="margin:8px 2px 0">Bu olgu HBV listesine gider, ana analiz sayılarına girmez.</p>
     </div>
   </section>
 
@@ -208,6 +222,7 @@ label.off{opacity:.45}
       <span>Derinlik medyan: <b id="c-der">–</b></span>
       <span>Geçerli: <b id="c-n">0</b>/5</span>
     </div>
+    <p class="qc" id="q-udff" role="status" hidden>Kalite yetersiz: UDFF IQR/medyan 0,15 sınırını aşıyor.</p>
     <h3>Sertlik (pSWE) <small>5 geçerli ölçüm, IQR/medyan ≤ 0,30</small></h3>
     <div class="rows" id="swe-rows">
       <div class="row u head"><b></b><b>Vs m/s</b><b>E kPa</b></div>
@@ -217,6 +232,7 @@ label.off{opacity:.45}
       <span>IQR/medyan: <b id="c-kiqr">–</b></span>
       <span>Geçerli: <b id="c-kn">0</b>/5</span>
     </div>
+    <p class="qc" id="q-kpa" role="status" hidden>Kalite yetersiz: sertlik IQR/medyan 0,30 sınırını aşıyor. Kayıtta “güvenilmez” olarak işaretlenir.</p>
   </section>
 
   <section>
@@ -259,16 +275,22 @@ label.off{opacity:.45}
     <div class="strata" id="strata"></div>
     <h3>UDFF dağılımı <small>Yalnızca izlem içindir. Alım ardışıktır; asıl gruplama PDFF'e göre yapılır. Eşikler %5 ve %7.</small></h3>
     <div class="strata" id="ustrata"></div>
-    <div class="calc"><span>Toplam: <b id="t-all">0</b></span><span>Türetme: <b id="t-tur">0</b>/140</span><span>Doğrulama: <b id="t-dog">0</b>/60</span><span>Dışlanan: <b id="t-dis">0</b></span></div>
+    <div class="calc"><span>Toplam: <b id="t-all">0</b></span><span>Türetme: <b id="t-tur">0</b>/140</span><span>Doğrulama: <b id="t-dog">0</b>/60</span><span>Dışlanan: <b id="t-dis">0</b></span><span>HBV (ayrı): <b id="t-hbv">0</b></span></div>
   </section>
   <section>
-    <h2>Tarama kaydı (STARD) <small>mDIXON-Quant çekilen hastaları her gün sayıp kaydedin. Dahil edilen ve dışlananlar formdan otomatik gelir.</small></h2>
+    <h2>Tarama kaydı (STARD) <small>Arşivde taradığınız mDIXON-Quant hastalarını sayıp kaydedin. Dahil edilen ve dışlananlar formdan otomatik gelir.</small></h2>
     <div class="scr" id="scr"></div>
     <div class="calc" id="flow"></div>
     <div class="tools"><button type="button" class="primary" id="btn-scr">Taramayı kaydet</button></div>
   </section>
   <section>
-    <h2>Kayıtlı olgular <small>Renkli noktaya dokunarak Sectra durumunu değiştirin. Kırmızı: Sectra’ya eklenmedi · Yeşil: Sectra’da, MR ölçümü bekliyor · Mor: MR ölçüldü (sağ lob R1–R3 PDFF girildiğinde kendiliğinden).</small></h2>
+    <h2>HBV listesi <small>Ana analize girmez. Hedef en az 35, tercihen 50 olgu. Ayrı analiz kararı alım bitince yalnızca sayıya bakılarak verilir.</small></h2>
+    <div class="strata" id="hstrata"></div>
+    <p class="empty" id="hbv-empty">HBV’li olgu yok.</p>
+    <ul class="list" id="hbv-list"></ul>
+  </section>
+  <section>
+    <h2>Kayıtlı olgular <small>HBV dışındaki olgular. Renkli noktaya dokunarak Sectra durumunu değiştirin. Kırmızı: Sectra’ya eklenmedi · Yeşil: Sectra’da, MR ölçümü bekliyor · Mor: MR ölçüldü (sağ lob R1–R3 PDFF girildiğinde kendiliğinden).</small></h2>
     <div class="legend" id="legend" role="group" aria-label="Duruma göre süz"></div>
     <p class="empty" id="list-empty">Henüz kayıt yok. İlk olguyu Form sekmesinden girin.</p>
     <ul class="list" id="list"></ul>

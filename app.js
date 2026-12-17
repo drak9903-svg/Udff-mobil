@@ -73,6 +73,19 @@ function collect(){
   if(o.lab_yok) LAB.forEach(function(k){ o[k]=null; });
   return o;
 }
+function isHbv(o){ return o.hbv?o.hbv==="Var":o.kch==="HBV"; }
+var MAXGUN=30;
+function gunFark(a,b){ if(!a||!b) return null; var x=Date.parse(a), y=Date.parse(b); return isFinite(x)&&isFinite(y)?Math.round(Math.abs(x-y)/864e5):null; }
+/* eski kayıtlarda da hesaplanır */
+function flags(o){
+  o.gun=gunFark(o.usg_tarih,o.mr_tarih);
+  o.sure_disi=o.gun!=null&&o.gun>MAXGUN;
+  o.hbv_grup=isHbv(o);
+  o.udff_kalite=o.udff_iqr_med!=null&&o.udff_iqr_med>0.15+1e-9;
+  o.kpa_kalite=o.kpa_iqr_med!=null&&o.kpa_iqr_med>0.30+1e-9;
+  o.dislandi=!!(o.d_art||o.d_roi||o.d_usg||o.d_olc||o.sure_disi);
+  return o;
+}
 function derive(o){
   var i, ud=[], kp=[], pd=[], r2=[], dr=[];
   for(i=1;i<=5;i++) ud.push(o["u"+i+"_udff"]);
@@ -94,8 +107,7 @@ function derive(o){
   o.pdff_med=med(pd);
   o.r2_med=med(r2);
   o.t2=o.r2_med?1000/o.r2_med:null;
-  o.dislandi=!!(o.d_art||o.d_roi||o.d_usg||o.d_olc);
-  return o;
+  return flags(o);
 }
 function pc(v){ return v==null?"–":fmt(v)+" %"; }
 function showCalc(){
@@ -109,6 +121,10 @@ function showCalc(){
   $("#c-kpa").textContent=o.kpa_med==null?"–":fmt(o.kpa_med)+" kPa";
   $("#c-kiqr").textContent=fmt(o.kpa_iqr_med,2);
   $("#c-kn").textContent=o.kpa_n;
+  $("#q-udff").hidden=!o.udff_kalite; $("#c-iqr").classList.toggle("bad",o.udff_kalite);
+  $("#q-kpa").hidden=!o.kpa_kalite; $("#c-kiqr").classList.toggle("bad",o.kpa_kalite);
+  $("#c-gun").textContent=o.gun==null?"–":o.gun+" gün"; $("#c-gun").classList.toggle("bad",o.sure_disi); $("#q-gun").hidden=!o.sure_disi;
+  $("#hbv-box").hidden=!o.hbv_grup;
   $("#c-pdff").textContent=pc(o.pdff_med);
   $("#c-pdffl").textContent=pc(o.pdff_sol);
   $("#c-pdfft").textContent=pc(o.pdff_tum);
@@ -138,7 +154,6 @@ function save(){
   if(saving||!col) return;
   var o=derive(collect());
   if(!o.no||docId(o.no)==="olgu-"){ say("Çalışma no gerekli.","err"); document.querySelector('[data-k="no"]').focus(); return; }
-  if(!o.onam){ say("Kaydetmek için yazılı onam kutusunu işaretleyin.","err"); return; }
   var id=docId(o.no);
   if(editing!==id && cases.some(function(c){return c._id===id})){ say("Bu çalışma no zaten kayıtlı. Listeden açıp düzenleyin.","err"); return; }
   o.no=id.slice(5); o.guncelleme=new Date().toISOString();
@@ -190,16 +205,16 @@ function caseRow(c,subText){
   li.appendChild(dotButton(c)); li.appendChild(caseButton(c,subText)); return li;
 }
 function renderLegend(){
-  var box=$("#legend"); box.textContent="";
-  var n={kirmizi:0,yesil:0,mor:0}; cases.forEach(function(c){ n[durum(c)]++; });
-  [["","Tümü",cases.length],["kirmizi",DUR.kirmizi,n.kirmizi],["yesil",DUR.yesil,n.yesil],["mor",DUR.mor,n.mor]].forEach(function(f){
+  var box=$("#legend"), main=cases.filter(function(c){return !c.hbv_grup}); box.textContent="";
+  var n={kirmizi:0,yesil:0,mor:0}; main.forEach(function(c){ n[durum(c)]++; });
+  [["","Tümü",main.length],["kirmizi",DUR.kirmizi,n.kirmizi],["yesil",DUR.yesil,n.yesil],["mor",DUR.mor,n.mor]].forEach(function(f){
     var b=document.createElement("button"); b.type="button"; b.setAttribute("aria-pressed",String(durFilter===f[0]));
     if(f[0]){ var i=document.createElement("i"); i.className="c-"+f[0]; b.appendChild(i); }
     b.appendChild(document.createTextNode(f[1]+" ("+f[2]+")"));
     b.addEventListener("click",function(){ durFilter=f[0]; renderList(); });
     box.appendChild(b);
   });
-  box.hidden=!cases.length;
+  box.hidden=!main.length;
 }
 function caseButton(c,subText){
   var bt=document.createElement("button"); bt.type="button";
@@ -212,7 +227,7 @@ function caseButton(c,subText){
   return bt;
 }
 function renderList(){
-  var ok=cases.filter(function(c){return !c.dislandi});
+  var ok=cases.filter(function(c){return !c.dislandi&&!c.hbv_grup}), hb=cases.filter(function(c){return c.hbv_grup}), hbok=hb.filter(function(c){return !c.dislandi}).length;
   var box=$("#strata"); box.textContent="";
   STR.forEach(function(s){
     var n=ok.filter(function(c){return c.pdff_med!=null&&s[2](c.pdff_med)}).length;
@@ -236,21 +251,27 @@ function renderList(){
   $("#t-all").textContent=cases.length;
   $("#t-tur").textContent=ok.filter(function(c){return c.grup==="Türetme"}).length;
   $("#t-dog").textContent=ok.filter(function(c){return c.grup==="Doğrulama"}).length;
-  $("#t-dis").textContent=cases.length-ok.length;
+  $("#t-dis").textContent=cases.filter(function(c){return c.dislandi}).length;
+  $("#t-hbv").textContent=hbok;
+  (function(){ var hs=$("#hstrata"); hs.textContent=""; var d=document.createElement("div"); d.className="st"; var a=document.createElement("span"); a.textContent="HBV";
+    var t=document.createElement("div"); t.className="track"; var f=document.createElement("div"); f.className="fill"; f.style.width=Math.min(100,hbok/35*100)+"%"; t.appendChild(f);
+    var b=document.createElement("span"); b.textContent=hbok+"/35"; d.appendChild(a); d.appendChild(t); d.appendChild(b); hs.appendChild(d); })();
   var ul=$("#list"); ul.textContent=""; renderLegend();
-  var shown=cases.filter(function(c){ return !durFilter||durum(c)===durFilter; });
+  var shown=cases.filter(function(c){ return !c.hbv_grup&&(!durFilter||durum(c)===durFilter); });
   $("#list-empty").hidden=shown.length>0;
-  $("#list-empty").textContent=cases.length?"Bu durumda olgu yok.":"Henüz kayıt yok. İlk olguyu Form sekmesinden girin.";
-  shown.sort(function(a,b){return String(b.guncelleme||"").localeCompare(String(a.guncelleme||""))}).forEach(function(c){
-    ul.appendChild(caseRow(c,[DUR[durum(c)],c.tarih,c.grup,c.prot,grade(c.pdff_med),c.dislandi?"dışlandı":"",(c.udff_n||0)+"/5 UDFF"].filter(Boolean).join(", ")));
-  });
+  $("#list-empty").textContent=cases.length>hb.length?"Bu durumda olgu yok.":"Henüz kayıt yok. İlk olguyu Form sekmesinden girin.";
+  var hl=$("#hbv-list"); hl.textContent=""; $("#hbv-empty").hidden=hb.length>0;
+  function yeni(a,b){ return String(b.guncelleme||"").localeCompare(String(a.guncelleme||"")); }
+  function alt(c){ return [DUR[durum(c)],c.tarih,c.grup,c.prot,grade(c.pdff_med),c.gun!=null?"USG–MR "+c.gun+" gün":"",c.dislandi?"dışlandı":"",(c.udff_n||0)+"/5 UDFF",c.udff_kalite?"UDFF kalitesi yetersiz":"",c.kpa_kalite?"sertlik güvenilmez":""].filter(Boolean).join(", "); }
+  shown.sort(yeni).forEach(function(c){ ul.appendChild(caseRow(c,alt(c))); });
+  hb.sort(yeni).forEach(function(c){ hl.appendChild(caseRow(c,alt(c))); });
   renderFlow();
   renderSearch();
   renderBackupInfo();
 }
 
 /* arama */
-var QF=[["no","No"],["tarih","Tarih"],["endik","Endikasyon"],["oper","Operatör"],["okur","MR ölçen"],["notlar","Not"],["grup","Grup"],["prot","Protokol"]];
+var QF=[["no","No"],["tarih","Tarih"],["usg_tarih","USG tarihi"],["mr_tarih","MR tarihi"],["endik","Endikasyon"],["oper","Operatör"],["okur","MR ölçen"],["notlar","Not"],["grup","Grup"],["prot","Protokol"]];
 function norm(s){ return String(s==null?"":s).toLocaleLowerCase("tr").replace(/[\s.\-_\/]/g,""); }
 function openCase(c){ editing=c._id; fill(c); $("#btn-del").hidden=false; disarm(); clearDraft(); location.hash="#form"; say((c.no||c._id)+" düzenleniyor."); window.scrollTo(0,0); }
 function renderSearch(){
@@ -266,12 +287,12 @@ function renderSearch(){
   m.hidden=hits.length>0; m.textContent="Eşleşen olgu yok.";
   hits.forEach(function(h){
     var c=h.c;
-    ul.appendChild(caseRow(c,[DUR[durum(c)],c.tarih,c.grup,grade(c.pdff_med),c.dislandi?"dışlandı":"","eşleşme: "+h.w.join(", ")].filter(Boolean).join(" · ")));
+    ul.appendChild(caseRow(c,[DUR[durum(c)],c.tarih,c.grup,grade(c.pdff_med),c.hbv_grup?"HBV":"",c.dislandi?"dışlandı":"","eşleşme: "+h.w.join(", ")].filter(Boolean).join(" · ")));
   });
 }
 
 /* tarama (STARD) */
-var SCR=[["cekilen","mDIXON-Quant çekilen"],["uygunsuz","Uygun değil (yaş, aynı gün USG yok vb.)"],["davet","Çalışmaya davet edilen"],["red","Onam vermeyen"]];
+var SCR=[["cekilen","mDIXON-Quant çekilen"],["udff_yok","30 gün içinde UDFF yok"],["uygunsuz","Başka nedenle uygun değil (yaş, eksik kayıt vb.)"]];
 var scr={};
 function buildScr(){ var box=$("#scr"); SCR.forEach(function(s){ var r=document.createElement("div"); r.className="sr";
   var l=document.createElement("span"); l.textContent=s[1];
@@ -284,9 +305,9 @@ function buildScr(){ var box=$("#scr"); SCR.forEach(function(s){ var r=document.
   i.addEventListener("input",function(){ scr[s[0]]=parseInt(i.value,10)||0; renderFlow(); });
   r.appendChild(l); r.appendChild(m); r.appendChild(i); r.appendChild(p); box.appendChild(r); }); }
 function fillScr(){ SCR.forEach(function(s){ $("#s-"+s[0]).value=scr[s[0]]||0; }); renderFlow(); }
-function renderFlow(){ var ok=cases.filter(function(c){return !c.dislandi}), d=cases.filter(function(c){return c.dislandi});
+function renderFlow(){ var ok=cases.filter(function(c){return !c.dislandi&&!c.hbv_grup}), hb=cases.filter(function(c){return !c.dislandi&&c.hbv_grup}), d=cases.filter(function(c){return c.dislandi});
   function n(f){ return d.filter(function(c){return c[f]}).length; }
-  var t=["Çekilen "+(scr.cekilen||0),"Uygun değil "+(scr.uygunsuz||0),"Davet "+(scr.davet||0),"Onam yok "+(scr.red||0),"Dahil "+cases.length,"Dışlanan "+d.length+" (artefakt "+n("d_art")+", ROI "+n("d_roi")+", USG "+n("d_usg")+", ölçüm "+n("d_olc")+")","Analiz "+ok.length];
+  var t=["Çekilen "+(scr.cekilen||0),"30 gün içinde UDFF yok "+(scr.udff_yok||0),"Başka nedenle uygun değil "+(scr.uygunsuz||0),"Formu doldurulan "+cases.length,"Dışlanan "+d.length+" (artefakt "+n("d_art")+", ROI "+n("d_roi")+", USG "+n("d_usg")+", ölçüm "+n("d_olc")+", 30 gün aşımı "+n("sure_disi")+")","HBV, ayrı grup "+hb.length,"Ana analiz "+ok.length];
   var f=$("#flow"); f.textContent=""; t.forEach(function(x,ix){ var s=document.createElement("span"); s.textContent=(ix?"→ ":"")+x; f.appendChild(s); }); }
 function saveScr(){ if(!col){ say("Kayıt deposu açılamadı.","err"); return; }
   var o=Object.assign({},scr); o.guncelleme=new Date().toISOString();
@@ -368,7 +389,7 @@ function restoreFile(f){
 }
 
 /* sütunlar */
-function KEYS(){ var i, k=["no","tarih","grup","onam","yas","cins","boy","kilo","prot","surum","endik","kch","dm","lipid","lab_yok","alt","ast","plt","aclik","gecersiz","oper"];
+function KEYS(){ var i, k=["no","tarih","usg_tarih","mr_tarih","grup","onam","yas","cins","boy","kilo","prot","surum","endik","kch","dm","lipid","lab_yok","alt","ast","plt","aclik","hbv","hbvdna","antiviral","gecersiz","oper"];
   UF.forEach(function(f){ for(i=1;i<=5;i++) k.push("u"+i+"_"+f); });
   SF.forEach(function(f){ for(i=1;i<=5;i++) k.push("u"+i+"_"+f); });
   k.push("okur","kor","sectra");
@@ -376,7 +397,7 @@ function KEYS(){ var i, k=["no","tarih","grup","onam","yas","cins","boy","kilo",
   k.push("d_art","d_roi","d_usg","d_olc","notlar"); return k; }
 
 /* UDFF grupları ve çapraz tablo (Excel formülleri) */
-function addGroups(XLSX,ws,wb,n,cU,cP,cD,cG){
+function addGroups(XLSX,ws,wb,n,cU,cP,cD,cG,cH){
   var L=XLSX.utils.encode_col, E="'Çapraz tablo'!", T1=E+"$B$3", T2=E+"$B$4", c1=cP+1, c2=cP+2, c3=cP+3;
   for(var R=2;R<=n+1;R++){
     var u=L(cU)+R;
@@ -385,14 +406,14 @@ function addGroups(XLSX,ws,wb,n,cU,cP,cD,cG){
     ws[L(c3)+R]={t:"s",f:'IF('+u+'="","",IF('+u+'<'+T1+',"Eşik 1 altı",IF('+u+'<'+T2+',"Eşik 1–2 arası","Eşik 2 ve üstü")))'};
   }
   function rg(c){ return "Veri!$"+L(c)+"$2:$"+L(c)+"$2000"; }
-  var D=rg(cD), P=rg(cP), G=rg(cG), C=rg(c3), B1=rg(c1), B2=rg(c2);
-  var s=[["PDFF derecesine göre UDFF çapraz tablosu (dışlananlar hariç)"],
+  var D=rg(cD), P=rg(cP), G=rg(cG), HB=rg(cH), C=rg(c3), B1=rg(c1), B2=rg(c2);
+  var s=[["PDFF derecesine göre UDFF çapraz tablosu (dışlananlar ve HBV grubu hariç)"],
     ["Eşikleri buradan değiştirebilirsiniz; Veri sayfasındaki UDFF sütunları ve tablolar kendiliğinden güncellenir."],
     ["UDFF eşik 1 (%)",5],["UDFF eşik 2 (%)",7],
     ["Referans: MR-PDFF (Tang): S0 < %6,4 · S1 %6,4–17,4 · S2 %17,4–22,1 · S3 ≥ %22,1. Steatoz = S1 ve üzeri."],[]];
   var cls=["Eşik 1 altı","Eşik 1–2 arası","Eşik 2 ve üstü"], gr=["S0","S1","S2","S3"];
   [["Tümü",null],["Türetme","Türetme"],["Doğrulama","Doğrulama"]].forEach(function(k){
-    var base=D+",0"+(k[1]?","+G+',"'+k[1]+'"':"");
+    var base=D+",0,"+HB+",0"+(k[1]?","+G+',"'+k[1]+'"':"");
     var top=s.length+3;
     s.push([k[0]+": PDFF derecesi × UDFF sınıfı"]);
     s.push(["PDFF derecesi"].concat(cls,["Toplam"]));
@@ -433,14 +454,14 @@ function xlsx(){
   if(!cases.length){ say("İndirilecek kayıt yok.","err"); return; }
   if(!window.XLSX){ say("Excel bileşeni yüklenemedi. CSV indirmeyi deneyin.","err"); return; }
   var i, keys=KEYS();
-  var H=["Çalışma no","Tarih","Grup","Onam (1/0)","Yaş","Cinsiyet","Boy (cm)","Kilo (kg)","MR protokolü","Sekans sürümü","MR endikasyonu","Kronik KC hastalığı","Diyabet (1/0)","Hiperlipidemi öyküsü (1/0)","Laboratuvar yok (1/0)","ALT (U/L)","AST (U/L)","Trombosit (10⁹/L)","Açlık (saat)","Geçersiz ölçüm sayısı","Operatör"];
+  var H=["Çalışma no","Kayıt tarihi","USG tarihi","MR tarihi","Grup","Onam (1/0)","Yaş","Cinsiyet","Boy (cm)","Kilo (kg)","MR protokolü","Sekans sürümü","MR endikasyonu","Kronik KC hastalığı","Diyabet (1/0)","Hiperlipidemi öyküsü (1/0)","Laboratuvar yok (1/0)","ALT (U/L)","AST (U/L)","Trombosit (10⁹/L)","Açlık (saat)","HBV","HBV DNA (IU/mL)","Antiviral tedavi","Geçersiz ölçüm sayısı","Operatör"];
   ["UDFF %","ROI derinliği cm"].forEach(function(n){ for(i=1;i<=5;i++) H.push(n+" "+i); });
   ["Vs m/s","E kPa"].forEach(function(n){ for(i=1;i<=5;i++) H.push(n+" "+i); });
   H.push("MR ölçen kişi","Kör ölçüm (1/0)","Sectra’ya eklendi (1/0)");
   ["ROI görüntü no","PDFF %","ROI içi sapma","R2* s⁻¹"].forEach(function(n){ for(i=1;i<=5;i++) H.push(n+" "+(i<=3?"R"+i:"L"+(i-3))); });
   H.push("Dışlama: MR artefaktı (1/0)","Dışlama: ROI alanı yok (1/0)","Dışlama: USG yetersiz (1/0)","Dışlama: ölçüm sayısı yetersiz (1/0)","Notlar");
-  var ck=["bmi","udff_n","udff_med3","udff_med","udff_iqr_med","der_med","kpa_n","kpa_med","kpa_iqr_med","pdff_med","pdff_sol","pdff_tum","r2_med","t2","dislandi"];
-  H.push("BMI (kg/m²)","Geçerli UDFF sayısı","UDFF medyan ilk 3 (%)","UDFF medyan 5 (%)","UDFF IQR/medyan","UDFF ROI derinliği medyan (cm)","Geçerli sertlik sayısı","Sertlik medyan (kPa)","Sertlik IQR/medyan","PDFF sağ lob medyan (%)","PDFF sol lob medyan (%)","PDFF tüm KC medyan (%)","R2* sağ lob medyan (s⁻¹)","T2* (ms, 1000/R2*)","Dışlandı (1/0)","PDFF derecesi (Tang)","UDFF ≥ eşik 1 (1/0)","UDFF ≥ eşik 2 (1/0)","UDFF sınıfı");
+  var ck=["bmi","udff_n","udff_med3","udff_med","udff_iqr_med","der_med","kpa_n","kpa_med","kpa_iqr_med","pdff_med","pdff_sol","pdff_tum","r2_med","t2","dislandi","gun","sure_disi","hbv_grup","udff_kalite","kpa_kalite"];
+  H.push("BMI (kg/m²)","Geçerli UDFF sayısı","UDFF medyan ilk 3 (%)","UDFF medyan 5 (%)","UDFF IQR/medyan","UDFF ROI derinliği medyan (cm)","Geçerli sertlik sayısı","Sertlik medyan (kPa)","Sertlik IQR/medyan","PDFF sağ lob medyan (%)","PDFF sol lob medyan (%)","PDFF tüm KC medyan (%)","R2* sağ lob medyan (s⁻¹)","T2* (ms, 1000/R2*)","Dışlandı (1/0)","USG–MR arası (gün)","30 gün aşımı (1/0)","HBV grubu, ana analiz dışı (1/0)","UDFF kalitesi yetersiz (1/0)","Sertlik güvenilmez (1/0)","PDFF derecesi (Tang)","UDFF ≥ eşik 1 (1/0)","UDFF ≥ eşik 2 (1/0)","UDFF sınıfı");
   function val(v){ if(v==null||v==="") return null; if(typeof v==="boolean") return v?1:0; if(typeof v==="number") return Math.round(v*1000)/1000; return v; }
   var aoa=[H];
   cases.slice().sort(function(a,b){return String(a.no).localeCompare(String(b.no))}).forEach(function(c){
@@ -450,7 +471,7 @@ function xlsx(){
   try{
     var ws=XLSX.utils.aoa_to_sheet(aoa); ws["!cols"]=H.map(function(){return {wch:14}});
     var wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Veri");
-    addGroups(XLSX,ws,wb,aoa.length-1,keys.length+ck.indexOf("udff_med"),H.length-4,keys.length+ck.indexOf("dislandi"),keys.indexOf("grup"));
+    addGroups(XLSX,ws,wb,aoa.length-1,keys.length+ck.indexOf("udff_med"),H.length-4,keys.length+ck.indexOf("dislandi"),keys.indexOf("grup"),keys.length+ck.indexOf("hbv_grup"));
     buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
   }catch(e){ say("Excel dosyası oluşturulamadı.","err"); return; }
   dl("udff-olgular-"+today()+".xlsx",buf,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").then(function(){ say("Excel hazır.","ok"); }).catch(function(e){ if(!e||e.code!=="declined") say("Excel indirilemedi.","err"); });
@@ -479,7 +500,8 @@ function route(){
 window.addEventListener("hashchange",route); route();
 
 var t=null;
-document.addEventListener("input",function(e){ if(!e.target.closest("[data-k]")) return; e.target.classList.remove("ai"); showCalc(); clearTimeout(t); t=setTimeout(saveDraft,600); });
+document.addEventListener("input",function(e){ if(!e.target.closest("[data-k]")) return; e.target.classList.remove("ai");
+  if(e.target.getAttribute("data-k")==="kch"&&e.target.value==="HBV") document.querySelector('[data-k="hbv"]').value="Var"; showCalc(); clearTimeout(t); t=setTimeout(saveDraft,600); });
 document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden"){ clearTimeout(t); saveDraft(); } });
 $("#btn-save").addEventListener("click",save);
 document.querySelector('[data-k="lab_yok"]').addEventListener("change",labState);
@@ -506,7 +528,7 @@ try{
   col=makeStore();
   $("#btn-save").disabled=false; say("Hazır. Kayıtlar bu cihazda saklanır.");
   col.onSnapshot(function(snap){
-    cases=snap.docs.filter(function(x){return x.id.indexOf("olgu-")===0}).map(function(x){ var o=Object.assign({},x.data()); o._id=x.id; return o; });
+    cases=snap.docs.filter(function(x){return x.id.indexOf("olgu-")===0}).map(function(x){ var o=Object.assign({},x.data()); o._id=x.id; return flags(o); });
     var td=snap.docs.filter(function(x){return x.id==="tarama"})[0];
     scr=td?Object.assign({},td.data()):{}; delete scr.guncelleme; fillScr();
     renderList();
