@@ -81,7 +81,8 @@ function flags(o){
   o.gun=gunFark(o.usg_tarih,o.mr_tarih);
   o.sure_disi=o.gun!=null&&o.gun>MAXGUN;
   o.hbv_grup=isHbv(o);
-  o.udff_kalite=o.udff_iqr_med!=null&&o.udff_iqr_med>0.15+1e-9;
+  o.udff_kalite=o.udff_iqr_med!=null&&o.udff_iqr_med>0.30+1e-9;   /* ana analiz */
+  o.udff_kalite15=o.udff_iqr_med!=null&&o.udff_iqr_med>0.15+1e-9; /* duyarlılık analizi */
   o.kpa_kalite=o.kpa_iqr_med!=null&&o.kpa_iqr_med>0.30+1e-9;
   o.dislandi=!!(o.d_art||o.d_roi||o.d_usg||o.d_olc||o.sure_disi);
   return o;
@@ -121,7 +122,7 @@ function showCalc(){
   $("#c-kpa").textContent=o.kpa_med==null?"–":fmt(o.kpa_med)+" kPa";
   $("#c-kiqr").textContent=fmt(o.kpa_iqr_med,2);
   $("#c-kn").textContent=o.kpa_n;
-  $("#q-udff").hidden=!o.udff_kalite; $("#c-iqr").classList.toggle("bad",o.udff_kalite);
+  $("#q-udff").hidden=!o.udff_kalite; $("#q-udff15").hidden=!(o.udff_kalite15&&!o.udff_kalite); $("#c-iqr").classList.toggle("bad",o.udff_kalite);
   $("#q-kpa").hidden=!o.kpa_kalite; $("#c-kiqr").classList.toggle("bad",o.kpa_kalite);
   $("#c-gun").textContent=o.gun==null?"–":o.gun+" gün"; $("#c-gun").classList.toggle("bad",o.sure_disi); $("#q-gun").hidden=!o.sure_disi;
   $("#hbv-box").hidden=!o.hbv_grup;
@@ -460,8 +461,8 @@ function xlsx(){
   H.push("MR ölçen kişi","Kör ölçüm (1/0)","Sectra’ya eklendi (1/0)");
   ["ROI görüntü no","PDFF %","ROI içi sapma","R2* s⁻¹"].forEach(function(n){ for(i=1;i<=5;i++) H.push(n+" "+(i<=3?"R"+i:"L"+(i-3))); });
   H.push("Dışlama: MR artefaktı (1/0)","Dışlama: ROI alanı yok (1/0)","Dışlama: USG yetersiz (1/0)","Dışlama: ölçüm sayısı yetersiz (1/0)","Notlar");
-  var ck=["bmi","udff_n","udff_med3","udff_med","udff_iqr_med","der_med","kpa_n","kpa_med","kpa_iqr_med","pdff_med","pdff_sol","pdff_tum","r2_med","t2","dislandi","gun","sure_disi","hbv_grup","udff_kalite","kpa_kalite"];
-  H.push("BMI (kg/m²)","Geçerli UDFF sayısı","UDFF medyan ilk 3 (%)","UDFF medyan 5 (%)","UDFF IQR/medyan","UDFF ROI derinliği medyan (cm)","Geçerli sertlik sayısı","Sertlik medyan (kPa)","Sertlik IQR/medyan","PDFF sağ lob medyan (%)","PDFF sol lob medyan (%)","PDFF tüm KC medyan (%)","R2* sağ lob medyan (s⁻¹)","T2* (ms, 1000/R2*)","Dışlandı (1/0)","USG–MR arası (gün)","30 gün aşımı (1/0)","HBV grubu, ana analiz dışı (1/0)","UDFF kalitesi yetersiz (1/0)","Sertlik güvenilmez (1/0)","PDFF derecesi (Tang)","UDFF ≥ eşik 1 (1/0)","UDFF ≥ eşik 2 (1/0)","UDFF sınıfı");
+  var ck=["bmi","udff_n","udff_med3","udff_med","udff_iqr_med","der_med","kpa_n","kpa_med","kpa_iqr_med","pdff_med","pdff_sol","pdff_tum","r2_med","t2","dislandi","gun","sure_disi","hbv_grup","udff_kalite","udff_kalite15","kpa_kalite"];
+  H.push("BMI (kg/m²)","Geçerli UDFF sayısı","UDFF medyan ilk 3 (%)","UDFF medyan 5 (%)","UDFF IQR/medyan","UDFF ROI derinliği medyan (cm)","Geçerli sertlik sayısı","Sertlik medyan (kPa)","Sertlik IQR/medyan","PDFF sağ lob medyan (%)","PDFF sol lob medyan (%)","PDFF tüm KC medyan (%)","R2* sağ lob medyan (s⁻¹)","T2* (ms, 1000/R2*)","Dışlandı (1/0)","USG–MR arası (gün)","30 gün aşımı (1/0)","HBV grubu, ana analiz dışı (1/0)","UDFF IQR/medyan > 0,30 (1/0)","UDFF IQR/medyan > 0,15 (1/0)","Sertlik güvenilmez (1/0)","PDFF derecesi (Tang)","UDFF ≥ eşik 1 (1/0)","UDFF ≥ eşik 2 (1/0)","UDFF sınıfı");
   function val(v){ if(v==null||v==="") return null; if(typeof v==="boolean") return v?1:0; if(typeof v==="number") return Math.round(v*1000)/1000; return v; }
   var aoa=[H];
   cases.slice().sort(function(a,b){return String(a.no).localeCompare(String(b.no))}).forEach(function(c){

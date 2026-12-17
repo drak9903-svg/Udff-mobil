@@ -211,7 +211,7 @@ label.off{opacity:.45}
       <label><span>Geçersiz ölçüm sayısı</span><input data-k="gecersiz" data-n inputmode="numeric"></label>
       <label><span>Operatör</span><input data-k="oper" autocomplete="off"></label>
     </div>
-    <h3>UDFF <small>5 geçerli ölçüm, her biri ayrı kaydedilir. Ana değer 5 ölçümün medyanı; alt analizde ilk 3 ölçümün medyanı ile karşılaştırılır. Kalite: IQR/medyan ≤ 0,15. Derinlik: cihazın ekranda verdiği ROI derinliği (Depth).</small></h3>
+    <h3>UDFF <small>5 geçerli ölçüm, her biri ayrı kaydedilir. Ana değer 5 ölçümün medyanı; alt analizde ilk 3 ölçümün medyanı ile karşılaştırılır. Kalite: ana analizde IQR/medyan ≤ 0,30, duyarlılık analizinde ≤ 0,15. Derinlik: cihazın ekranda verdiği ROI derinliği (Depth).</small></h3>
     <div class="rows" id="usg-rows">
       <div class="row u head"><b></b><b>UDFF %</b><b>Derinlik cm</b></div>
     </div>
@@ -222,7 +222,8 @@ label.off{opacity:.45}
       <span>Derinlik medyan: <b id="c-der">–</b></span>
       <span>Geçerli: <b id="c-n">0</b>/5</span>
     </div>
-    <p class="qc" id="q-udff" role="status" hidden>Kalite yetersiz: UDFF IQR/medyan 0,15 sınırını aşıyor.</p>
+    <p class="qc" id="q-udff" role="status" hidden>Kalite yetersiz: UDFF IQR/medyan 0,30 sınırını aşıyor.</p>
+    <p class="note" id="q-udff15" role="status" style="margin:8px 2px 0" hidden>Ana analiz için uygun (≤ 0,30). 0,15’i aştığı için duyarlılık analizine girmez.</p>
     <h3>Sertlik (pSWE) <small>5 geçerli ölçüm, IQR/medyan ≤ 0,30</small></h3>
     <div class="rows" id="swe-rows">
       <div class="row u head"><b></b><b>Vs m/s</b><b>E kPa</b></div>
